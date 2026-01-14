@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kutay Sarikaya | PrimeMaster Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { 
+            background-color: #0f172a; 
+            color: #e2e8f0; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+        }
+        .container { max-width: 1000px; }
+        
+        /* Kart Tasarımları */
+        .card { 
+            background: #1e293b; 
+            border: 1px solid #334155; 
+            color: white; 
+            border-radius: 15px; 
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-card { border-left: 5px solid #3b82f6; transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-5px); }
+
+        /* Giriş ve Buton Stilleri */
+        .form-control { background-color: #0f172a; border: 1px solid #334155; color: white; }
+        .form-control:focus { background-color: #1e293b; color: white; border-color: #3b82f6; box-shadow: none; }
+        .btn-primary { background: #3b82f6; border: none; font-weight: 600; transition: 0.3s; }
+        .btn-primary:hover { background: #2563eb; transform: scale(1.02); }
+
+        /* Kaydırmalı Liste Özelliği */
+        #historyList {
+            max-height: 350px; /* Liste yüksekliği */
+            overflow-y: auto;  /* Fazla kayıt gelirse kaydır */
+            padding-right: 5px;
+        }
+
+        /* Şık Scrollbar */
+        #historyList::-webkit-scrollbar { width: 6px; }
+        #historyList::-webkit-scrollbar-track { background: #1e293b; }
+        #historyList::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        #historyList::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+
+        .result-box {
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            border: 1px dashed #334155;
+            background: rgba(15, 23, 42, 0.5);
+        }
+
+        footer { font-size: 0.85rem; color: #64748b; margin-top: 50px; }
+    </style>
+</head>
+<body>
+
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="fw-bold text-white mb-0">🚀 PrimeMaster <span class="text-primary">v2.0</span></h1>
+            <p class="text-secondary">Geliştiren: <strong>Kutay Sarikaya</strong></p>
+        </div>
+        <div class="text-end">
+            <span class="badge bg-primary px-3 py-2">Backend Engineer Intern</span>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6 mb-3">
+            <div class="card p-4 stat-card">
+                <small class="text-uppercase text-secondary fw-bold">Toplam Sorgu Sayısı</small>
+                <h2 id="totalQueries" class="display-5 fw-bold mt-1">0</h2>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card p-4 stat-card" style="border-left-color: #10b981;">
+                <small class="text-uppercase text-secondary fw-bold">Asal Yakalama Oranı</small>
+                <h2 id="primeRate" class="display-5 fw-bold mt-1">%0</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-7 mb-4">
+            <div class="card p-4 shadow-lg">
+                <h4 class="mb-4">Sayı Analiz Motoru</h4>
+                <div class="input-group input-group-lg">
+                    <input type="number" id="numInput" class="form-control" placeholder="Bir sayı girin...">
+                    <button class="btn btn-primary px-4" onclick="analyze()">Analiz Et</button>
+                </div>
+                <div id="resultArea" class="result-box mt-4">
+                    Sayı girilmesi bekleniyor...
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5 mb-4">
+            <div class="card p-4 h-100">
+                <h4 class="mb-4 d-flex justify-content-between">
+                    Geçmiş Kayıtlar
+                    <small class="text-muted fs-6" style="align-self: center;">(Son Kayıtlar Üstte)</small>
+                </h4>
+                <div id="historyList">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="text-center">
+        &copy; 2026 Kutay Sarikaya. Tüm hakları saklıdır. Ankara Teknopark bünyesinde geliştirilmiştir.
+    </footer>
+</div>
+
+<script>
+    // Sayfa yüklendiğinde verileri çek
+    window.onload = updateStats;
+
+    function updateStats() {
+        // İstatistikleri çek
+        fetch('/istatistik')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('totalQueries').innerText = data.toplam_sorgu;
+                document.getElementById('primeRate').innerText = '%' + data.asal_orani;
+            });
+
+        // Geçmiş listesini çek
+        fetch('/son-aramalar')
+            .then(res => res.json())
+            .then(data => {
+                const list = document.getElementById('historyList');
+                list.innerHTML = data.map(s => `
+                    <div class="d-flex justify-content-between align-items-center p-3 mb-2 bg-dark rounded-3 border border-secondary">
+                        <span class="fw-bold">Sayı: ${s.sayi}</span>
+                        <span class="badge ${s.sonuc === 'Asal' ? 'bg-success' : 'bg-danger'}">${s.sonuc}</span>
+                    </div>
+                `).join('');
+            });
+    }
+
+    function analyze() {
+        const input = document.getElementById('numInput');
+        const n = input.value;
+        const resBox = document.getElementById('resultArea');
+
+        if(!n) {
+            alert("Lütfen bir sayı girin!");
+            return;
+        }
+
+        resBox.innerHTML = '<div class="spinner-border text-primary" role="status"></div>';
+
+        fetch('/kontrol/' + n)
+            .then(res => res.json())
+            .then(data => {
+                resBox.innerHTML = `<strong>${data.mesaj}</strong>`;
+                resBox.style.color = data.asal_mi ? '#10b981' : '#ef4444';
+                input.value = ''; // Girişi temizle
+                updateStats(); // Tabloyu ve istatistikleri güncelle
+            });
+    }
+</script>
+
+</body>
+</html>
